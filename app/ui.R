@@ -244,7 +244,7 @@ ui <-
                                   }
                                    
 
-                               /* R2 and Pearson table in AHP tab */
+                             /* R2 and Pearson table in AHP tab */
                                   #relation {
                                   font-size: 18px;
                                   font-weight: bold;
@@ -277,6 +277,99 @@ ui <-
                                    max-height: 85vh;
                                    overflow-y: auto;
                                   }
+                                  /* intro tab - dynamic square */
+                                 
+                                  .sec-wrap { position: relative; }
+
+                                  .sec-grid {
+                                    display: grid;
+                                    grid-template-columns: 1fr;
+                                    gap: 8px;
+                                  }
+
+                                  @media (min-width: 560px) {
+                                    .sec-grid { grid-template-columns: repeat(2, 1fr); }
+                                  }
+
+                                  @media (min-width: 1150px) {
+                                    .sec-grid { grid-template-columns: repeat(4, 1fr); }
+                                  }
+
+
+                                 .sec-grid2 {
+                                  display: grid;
+                                  grid-template-columns: 4fr 4fr 4fr;   /* widths x : x : x */
+                                  gap: 20px;
+                                }
+                                .sec-grid2 > * {
+                                  min-width: 0;                         /* lets plots and maps shrink with their column */
+                                }
+
+                                /* medium screens: two columns */
+                                @media (max-width: 1200px) {
+                                  .sec-grid2 { grid-template-columns: 4fr 4fr; }
+                                  .sec-grid2 > :nth-child(3) { grid-column: 1 / -1; }
+                                }
+
+                                /* small screens (phones) */
+                                @media (max-width: 768px) {
+                                  .sec-grid2 { grid-template-columns: 1fr; }
+                                }
+                                  
+                                  .sec-grid .btn {
+                                    min-height: 450px;
+                                    white-space: normal;
+                                    font-size: 145%;
+                                  }
+
+                                  .sec-panel {
+                                    position: absolute;
+                                    top: 40px;
+                                    left: 6%;
+                                    right: 6%;
+                                    z-index: 20;
+                                    background: white;
+                                    border: 1px solid #ddd;
+                                    border-radius: 10px;
+                                    box-shadow: 0 10px 40px rgba(0,0,0,.25);
+                                    padding: 5px 24px 20px 24px;
+                                  }
+
+                                  #study .pretty .state label { font-size: 18px; }
+                                  #study .pretty { margin-bottom: 12px; }
+                                  
+                                  /*guide style left panel*/
+                                  .gl-body {
+                                  font-size: 16pt;
+                                  text-align: justify;
+                                  }
+                                  
+                                  .gl-title{
+                                  font-size: 20pt;
+                                  margin-bottom: 5pt;
+                                  }
+                                  
+                                 .gl-body ul {
+                                  list-style-position: outside;   
+                                  padding-left: 1.4em;            
+                                  margin-left: 0;
+                                }
+                                
+                                .gl-body li {
+                                  padding-left: 0.3em;           
+                                  text-indent: 0;
+                                  font-size: 16pt;
+                                }
+                                
+                                .btn-primary{
+                                 color: #FFFFFF;
+                                 background-color: #595358;
+                                }
+                                
+                                #shiny-modal .modal-dialog:has(#gl_slides) {
+                                 width: 80% !important;
+                                 max-width: 1200px !important;
+                                }
                                  
                                  ')),
 
@@ -284,7 +377,7 @@ ui <-
                    tags$script(src = "iframeResizer.contentWindow.min.js"),
                   
                    tags$script(HTML("
-                                    $(document).on('shiny:value', function(event) {
+                       $(document).on('shiny:value', function(event) {
                                       function removeMinusSigns() {
                                         $('.irs-grid-text, .irs-to, .irs-from').each(function() {
                                           $(this).text($(this).text().replace('-', ''));
@@ -310,47 +403,54 @@ ui <-
                                       });
                                     });
                                     
+                                    $(document).on('shiny:value', function(e) {
+                                     if (e.name !== 'panel') return;
+                                     setTimeout(function() {
+                                       var p = $('.sec-panel');
+                                      $('.sec-wrap').css('min-height', p.length ? (p.position().top + p.outerHeight() + 40) : '');
+                                     }, 60);
+                                   });
+                                   
+                                   
+                                   function glStep(d) {
+                                      var box = $('#gl_slides'), s = box.children('.gl-slide');
+                                      var i = (box.data('i') || 0) + d;
+                                      if (i < 0) return;
+                                      if (i >= s.length) { $('#shiny-modal').modal('hide'); return; }
+                                      box.data('i', i);
+                                      s.hide().eq(i).show();
+                                     $('#gl_back').prop('disabled', i === 0);
+                                      $('#gl_next').text(i === s.length - 1 ? 'Close' : 'Continue');
+                                    }
+                                    
                                ")),
 
 
 
                    tabItems(
                      tabItem(tabName = "intro",
-                             h2("Introduction and Background", style = "margin-top: 0; padding-top: 0;"),
+                             h2("Introduction", style = "margin-top: 0; padding-top: 0;"),
                              
                              mainPanel(width =12, div(
+                               
                                style = "width: 100%;; margin: 0 auto; text-align: justify; font-size:135%;",
-                               p("This application analyses multi-objective optimisation outputs and supports decision making."),
-                               br(),
-                               p(HTML("First, the datasets required for the subsequent analyses are uploaded in the <b>Data Preparation</b> tab.")),
-                               br(),
-                               
-                               p("The", shiny::span("recommended workflow", style = "color: #2e8b57; font-weight: bold;")," consists of:"),
-                               tags$ol(tags$li(HTML("Examining the Pareto front in the <strong>Visualising the Pareto Front</strong> tab to gain an overview of the optimisation results. Use the sliders to receive insights into the relationships between the objectives (and, if supplied, the decision space variables) and the Pareto front.")),
-                                       br(),
-                                       tags$li(HTML("Perform an <strong>AHP - Analytical Hierarchy Process</strong> in the corresponding tab. Determine priorities across the Pareto front by assigning weights across the optima."))),
+                               p("This version of ParetoPick-R of the", tags$a("OPTAIN", href = "https://www.optain.eu/"),"project allows you to upload and analyse your own multi-objective optimisation results."),
+                               p("Head to the ", actionLink("go_datain", "next tab"),
+                                 " be guided through the data upload."),                               br(),
+                               p("Learn more about Multi-objective-optimisation and OPTAIN's modelling approach here:"),
                                
                                br(),
-                               br(),
-                              
-                               p("An", shiny::span("advanced workflow", style = "color: #e07b00; font-weight: bold;"), "extends this pathway with the Clustering:"),
-                               p(HTML("The fourth tab <strong>Configure Clustering</strong> allows to perform the clustering with default settings or to jump to the optional tabs for manual clustering,
-                               where the user can modify the clustering process, alter the number of tested clusters and the way outliers are handled or how much correlation is accepted across the considered variables.
-                                               ")),
-                               p(HTML("
-                               <ul>
-                                 <li>The tab <strong>Clustering Part 1 - Correlation Analysis</strong> can only be accessed if manual clustering is chosen in the Configure Clustering tab. It allows to assess and alter variables considered in the subsequent clustering.</li>
-                                 <li>The tab <strong>Clustering Part 2 - PCA & kmeans/kmedoids</strong> provides the possibility to adapt, modify and finally perform the clustering process.</li>
-  
-                               </ul>
-                                      ")),
-                               p(HTML("Finally, the <strong>Cluster Analysis</strong> tab lets the user plot the optima remaining after the clustering. Each of these optima is representative for one cluster. It is possible to combine the clustering results with the AHP. The AHP optimum is then chosen from the dataset of representative optima.")),
-                               br(),
-                               p(HTML("To ensure compatibility with algorithms (e.g. CoMOLA) designed for maximisation, some projects use negative numbers. Please note that, unless an objective uses mixed signs, this app omits the minus sign of these values. The interpretation however remains unchanged."))
-
-
-                             )
-                             )),
+                               
+                               #intro panel with background blubb
+                               div(class = "sec-wrap",
+                                   
+                                   div(class = "sec-grid",
+                                       actionButton("sec_data",    "What is multi-objective Optimisation?", style = "background-color:#03597F; border-color:#DD8452;color:white;"),
+                                       actionButton("sec_model",   "What was the aim of the optimisation in OPTAIN?", style = "background-color:#95C11F; border-color:#DD8452; "),
+                                       actionButton("sec_results", "What do Optimisation results look like?", style = "background-color:#F7A600; border-color:#DD8452; "),
+                                       actionButton("sec_report",  "How best to use this app?", style = "background-color:#83D0F5; border-color:#DD8452;")
+                                   ), uiOutput("panel")
+                               )))),
 
                      ## DATA PREP PANEL #####
 
@@ -1215,7 +1315,7 @@ ui <-
                                           downloadButton("download_clus_plot", "Download Plot"),
                                           radioButtons("dl_clur_format", NULL,  choices = c("PNG" = "png", "SVG" = "svg"),
                                                     selected = "png", inline = TRUE)
-                                        ))),actionButton("plt_opti", "Plot map of measure implementation under selected optima")),
+                                        ))),actionButton("plt_opti", "Plot map of selected optima")),
                            
                            textOutput("no_row") %>% hidden(),
                            div(id="meas_low",textOutput("meas_low")),
@@ -1413,7 +1513,7 @@ ui <-
                              br(),
                              br(),
                              div(style = "display: inline-block; vertical-align: top; margin-left: 0px;",
-                                 actionButton("plt_bo", "Plot map of measure implementation under best option"),
+                                 actionButton("plt_bo", "Plot map of best option"),
                              ),
                              withSpinner(uiOutput("spinner_meas"),
                                          type=4, color ="#F7A600"),

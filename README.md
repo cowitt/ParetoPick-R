@@ -265,6 +265,7 @@ Files uploaded in the Data Preparation tab are stored in the data folder, these 
 
 ## 5.2 Planned Features
 ### Version 2.0.0
+  * improve speed/efficiency: observeEvent(input$tabs,{req()}}, pull buffer/cm/lalo once, invalidateTimer...
   * stronger debounce slider settings in visualisation tab
   * add option to analyse stability of selected optimum under different weights (e.g. Monte Carlo)
   * allow variable number of objectives with adapted visualisation options
@@ -274,7 +275,6 @@ Files uploaded in the Data Preparation tab are stored in the data folder, these 
   * easier reuse of cluster results with selection and renaming
    
 Other
-  * users are likely more interested in their subset than in the whole front: add dynamic regression line with R2 in scatter plot in red, other R2 in blue. Pull point closest to utopia from subset not from whole front
   * optima selection via direct number input
   * scaled_filtered_data() and filtered_data() use two different functions that do almost the exact same, merging would increase efficiency
   * clearer error messages for aborted/failed clustering needed
