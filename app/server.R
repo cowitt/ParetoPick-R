@@ -16,6 +16,9 @@ server <- function(input, output, session) {
   
   clus_file_check <- reactiveTimer(2000)
   
+  ## intro tab
+  sel_intro = reactiveVal(NULL) #which intro panel is open
+  
   observe({
     clus_file_check()  
     has_file <- list.files(path = output_dir, pattern = "clusters_representativesolutions.*\\.csv$", 
@@ -190,6 +193,129 @@ server <- function(input, output, session) {
   meas_running <- reactiveVal(FALSE) #spinner in ahp tab
   fit_row <- reactiveVal()  
   fit_sorted <- reactiveVal()
+  
+  ## Introduction Panels ##
+  
+  #toggle, clicking the open panel again closes it
+  pick <- function(id) {
+    if (identical(sel_intro(), id)) sel_intro(NULL) else sel_intro(id)
+  }
+  
+  observeEvent(input$guide_button, showModal(guide_modal()))
+  
+  observeEvent(input$go_datain, {
+    shinydashboard::updateTabItems(session, "tabs", "data_prep")
+  })
+  
+  observeEvent(input$sec_data,    pick("data"))
+  observeEvent(input$sec_model,   pick("model"))
+  observeEvent(input$sec_results, pick("results"))
+  observeEvent(input$sec_report,  pick("report"))
+  
+  observeEvent(input$close_panel, sel_intro(NULL))
+  
+  #the overlay panel itself, one branch per square
+  output$panel <- renderUI({
+    
+    if (is.null(sel_intro())) return(NULL)
+    #first dark-blue box
+    body <- if (sel_intro() == "data") {
+      tagList(
+        h2("What is multi-objective optimisation?"),
+        p(HTML("Multi-objective optimisation (MOO) aims to <strong>find the best set of compromise solutions when there is more than one objective
+               to optimise at the same time</strong>. The objectives can be synergetic but MOO is most useful when at least two of the objectives conflict.")),
+        br(),
+        p(HTML("None of the compromise solutions found through MOO can be improved in one objective without losses in another objective. 
+               Together, this set of solutions is known as the Pareto front. Rather than providing us with one best solution, 
+               this approach shows the full range of sensible trade-offs and people can choose the option that best fits their priorities.")),
+        
+        fluidRow(
+          column(4,img(src = "Figure1_paretofront.png", style = "width:100%;"),
+                 tags$figcaption("Figure 1: A schematic Pareto front", style = "font-size: 0.85em; color: grey;"))
+        )
+      )
+      # second light green box
+    } else if (sel_intro() == "model") {
+      tagList(
+        h2("What was the aim of the optimisation in OPTAIN?"),
+        p(HTML("OPTAIN optimised the combination of so-called Natural/Small Water Retention Measures (NSWRMs) to identify the most effective implementation schemes i.e.
+               their combination and spatial allocation in small headwater catchments across Europe.")),
+        br(),
+        img(src = "Figure2_maps.png", style = "width:80%;"),tags$figcaption("Figure 2: Types and locations of NSWRM in five of OPTAIN’s case studies", style = "font-size: 0.85em; color: grey;"),
+        br(),
+        p("The aim was to find NSWRM combinations that:"),
+        tags$ol(
+          tags$li(HTML("Maximise water retention")),
+          tags$li(HTML("Maximise nutrient retention")),
+          tags$li(HTML("Maximise agricultural production")),
+          tags$li(HTML("Minimise costs of measure implementation"))
+        )
+      )
+      #third orange box
+    } else if (sel_intro() == "results") {
+      tagList(
+        h2("What do Optimisation results look like?"),
+        p(HTML("The complexity of the output of MOO processes lies in its multi-dimensionality.
+               In OPTAIN’s case four objectives were optimised for each case study and between two and eight measures were modelled. 
+               This means that each point on the pareto front corresponds to four objective values and one individual measure implementation plan (which achieved these objectives in the modelling). ")),
+        
+        br(),
+        p(HTML("Pareto plots are usually visualised through scatter plots. OPTAIN’s four objectives can be presented through x-axis, y-axis, colour and shape. Figure 3 (and the first plot on the Visualising the Pareto front tab) show an example of the first case study.")),
+        br(),
+        img(src = "Figure3_paretofrontwithmaps.png", style = "width:80%;"),
+        tags$figcaption("Figure 3: Each point on the Pareto front (left) corresponds to an individual NSWRM implementation plan (right), example from OPTAIN’s Schwarzer Schöps case study.", style = "font-size: 0.85em; color: grey;"),
+      )
+    } else {
+      #fourth box, light blue
+      tagList(
+        h2("How best to use this app:"),
+        p(HTML("The <strong style = 'color: #2e8b57;'> recommended workflow</strong> consists of examining the optimisation results in the <strong>Visualising the Pareto front tab</strong>:")),
+        tags$ol(tags$li(HTML("<strong>Visualise the Pareto front</strong> in different ways — switch axes in the Pareto plot or view the set of solutions in a Parallel Axes plot.")),
+                br(),
+                tags$li(HTML("<strong>Analyse trade-offs and synergies</strong> among objectives using the <strong>2D scatterplots</strong>, which display regression lines and R² values for all pairwise objective combinations.")),
+                br(),
+                tags$li(HTML("<strong>Select an individual optimum</strong> by clicking on a point in the Pareto plot. Review its details in the information table and visualise its spatial distribution of NSWRMs by clicking <strong>'Show map of selected optimum'</strong>.")),
+                br(),
+                tags$li(HTML("<strong>Adjust objective ranges</strong> and explore how changing the number of implemented measures affects the outcomes using the sliders on the left."))
+        ),
+        p(HTML("And then perform an <strong>AHP - Analytical Hierarchy Process</strong> in the corresponding tab by:")),
+        tags$ol(start="5",
+                tags$li(HTML("Assigning <strong>pairwise weights</strong> to the objectives to identify which solution best matches your preferences."))),
+        
+        p("Please also see the ",
+          tags$a(href = "#", onclick = "$('#guide_button').click(); return false;", "Guide"),
+          " on the left."),
+        
+        br(),
+        p("An", shiny::span("advanced workflow", style = "color: #e07b00; font-weight: bold;"), "extends this pathway with the Clustering:"),
+        p(HTML("The tab <strong>Configure Clustering</strong> allows to perform the clustering with default settings or to jump to the optional tabs for manual clustering,
+                               where the user can modify the clustering process, alter the number of tested clusters and the way outliers are handled or how much correlation is accepted across the considered variables.
+                                               ")),
+        p(HTML("
+                               <ol start='6'>
+                                 <li>The tab <strong>Clustering Part 1 - Correlation Analysis</strong> can only be accessed if manual clustering is chosen in the Configure Clustering tab. It allows to assess and alter variables considered in the subsequent clustering.</li>
+                                 <li>The tab <strong>Clustering Part 2 - PCA & kmeans/kmedoids</strong> provides the possibility to adapt, modify and finally perform the clustering process.</li>
+  
+                               </ol>
+                                      ")),
+        tags$ol(start="5",
+                tags$li(HTML("Finally, the <strong>Cluster Analysis</strong> tab lets the user plot the optima remaining after the clustering. 
+                             Each of these optima is representative for one cluster. It is possible to combine the clustering results with the AHP. 
+                             The AHP optimum is then chosen from the dataset of representative optima."))),
+        br(),
+        p(HTML("To ensure compatibility with algorithms (e.g. CoMOLA) designed for maximisation, some projects use negative numbers. Please note that, unless an objective uses mixed signs, this app omits the minus sign of these values. The interpretation however remains unchanged."))
+        
+      )
+    }
+    
+    div(class = "sec-panel",
+        div(style = "text-align:right;",
+            actionButton("close_panel", "\u00d7",
+                         class = "btn-sm btn-outline-secondary",
+                         style = "font-size: 32px; line-height: 1; padding: 4px 14px;")),
+        body)
+  })
+  
   
   ### Startup ####
   
