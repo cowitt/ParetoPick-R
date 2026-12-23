@@ -1483,7 +1483,7 @@ server <- function(input, output, session) {
           return(NULL)
         }else{
           shinyjs::show("download_sel_csv")
-          actionButton("map_sel", "Plot decision space of selected optimum")
+          actionButton("map_sel", "Plot map of selected solution")
         } 
       }
     })

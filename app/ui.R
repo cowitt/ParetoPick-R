@@ -872,7 +872,7 @@ ui <-
                               conditionalPanel(
                                 condition = "output.selectionmade",
                                 tags$details(
-                                  tags$summary("▶ Advanced Information on selected Optimum",
+                                  tags$summary("▶ Advanced Information on  Selected Solution",
                                                style = "cursor: pointer; font-size: 115%; padding: 10px 15px;
                           background-color: #f0f0f0; border-radius: 4px;
                           border-left: 4px solid #2c7bb6;
@@ -1290,7 +1290,7 @@ ui <-
                                           downloadButton("download_clus_plot", "Download Plot"),
                                           radioButtons("dl_clur_format", NULL,  choices = c("PNG" = "png", "SVG" = "svg"),
                                                     selected = "png", inline = TRUE)
-                                        ))),actionButton("plt_opti", "Plot map of selected optima")),
+                                        ))),actionButton("plt_opti", "Show map of selected solution")),
                            
                            textOutput("no_row") %>% hidden(),
                            div(id="meas_low",textOutput("meas_low")),
@@ -1488,7 +1488,7 @@ ui <-
                              br(),
                              br(),
                              div(style = "display: inline-block; vertical-align: top; margin-left: 0px;",
-                                 actionButton("plt_bo", "Plot map of best option"),
+                                 actionButton("plt_bo", "Show map of selected solution"),
                              ),
                              withSpinner(uiOutput("spinner_meas"),
                                          type=4, color ="#F7A600"),

@@ -2558,7 +2558,8 @@ return(deliM)
 }
 
 ## guide content
-guide_slides <- list(
+guide_slides <- function() {
+  list(
   # 1st slide
   list(
     title = HTML("<strong>ParetoPick-R</strong>"),
@@ -2626,11 +2627,12 @@ guide_slides <- list(
         
       )
     ))
-)
+)}
 
 
 guide_modal <- function() {
-  n <- length(guide_slides)
+  slides_data <- guide_slides()
+  n <- length(slides_data)
   slides <- lapply(seq_len(n), function(i) {
     div(class = "gl-slide", style = if (i > 1) "display:none;",
         h3(guide_slides[[i]]$title),
