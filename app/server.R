@@ -14,18 +14,17 @@ server <- function(input, output, session) {
   shp_da = reactiveVal(if(file.exists("../data/hru.shp")) 1 else NULL)
   sq_da = reactiveVal(if(file.exists("../data/sq_fitness.txt")) 1 else NULL)
   
-  clus_file_check <- reactiveTimer(2000)
-  
-  observe({
-    clus_file_check()  
-    has_file <- list.files(path = output_dir, pattern = "clusters_representativesolutions.*\\.csv$", 
-                           full.names = TRUE) %>% length() > 0
-    if (has_file) {
-      clus_out(1)
-    } else {
-      clus_out(NULL)
-    }
-  })
+
+  # observe({
+  #   clus_file_check()  
+  #   has_file <- list.files(path = output_dir, pattern = "clusters_representativesolutions.*\\.csv$", 
+  #                          full.names = TRUE) %>% length() > 0
+  #   if (has_file) {
+  #     clus_out(1)
+  #   } else {
+  #     clus_out(NULL)
+  #   }
+  # })
   ## reactive values
   objectives <- reactiveVal(character()) #objective names
   sel_intro = reactiveVal(NULL) #which intro panel is open
@@ -353,10 +352,10 @@ server <- function(input, output, session) {
   shinyjs::runjs("$('#short3').attr('maxlength', 19)")
   shinyjs::runjs("$('#short4').attr('maxlength', 19)")
   
+  
+  observeEvent(input$tabs,{
+    req(input$tabs == "data_prep")
  
-  observeEvent(input$tabs == "data_prep",{
-   
-
     #buffer selection
     observe({
       
@@ -885,176 +884,124 @@ server <- function(input, output, session) {
        })
     })
        
-    observeEvent(input$runaclust2,{
-      
+    #### Automated workflow Cluster Var Prep ####
+    cvp_running <- reactiveVal(FALSE)   # TRUE only while convert_optain.R (fast mode) runs
     
+    # keep the last 10 lines of console output
+    add_lines <- function(rv, new, uniq = FALSE) {
+      out <- c(isolate(rv()), new)
+      if (uniq) out <- unique(out)
+      rv(tail(out, 10))
+    }
+    
+    observeEvent(input$runaclust2, {
+      if (!is.null(cvp) && cvp$is_alive()) return()   # already running
+      
       cvp_done(FALSE)
       coutput_handled(FALSE)
       cscript_output(character())
       
-      # Start the process
       cvp <<- process$new(
         "Rscript",
-        c("convert_optain.R"),
+        "convert_optain.R",
         stdout = "|",
-        stderr = "|",
-        env = c(current = Sys.getenv(), 
-                MY_MODE = "fast")#communicate w/ covert_optain.R
+        stderr = "2>&1",                        # errors go into the same output
+        env = c("current", MY_MODE = "fast")    # communicate w/ convert_optain.R
       )
-      
+      cvp_running(TRUE)
     })
     
-    autoInvalidate <- reactiveTimer(50)
-    
     observe({
-      autoInvalidate()
+      req(cvp_running())        # no polling unless the process runs
+      invalidateLater(250)
       
-      # check if the process is running
-      if (!is.null(cvp) && cvp$is_alive()) {
-        new_output <- isolate(cvp$read_output_lines())
-        
-        if (length(new_output) > 0) {
-          current_output <- cscript_output()
-          updated_output <- unique(c(current_output, new_output))
-          
-          if (length(updated_output) > 10) {
-            updated_output <- tail(updated_output, 10)
-          }
-          
-          cscript_output(updated_output)
-          coutput_handled(TRUE) 
-        }
-        
-      } else if (!is.null(cvp)) {
-        final_output <- cvp$read_output_lines()
-        
-        if (length(final_output) > 0 ) {
-          current_output <- cscript_output()
-          updated_output <- c(current_output, final_output)
-          
-          if (length(updated_output) > 10) {
-            updated_output <- tail(updated_output, 10)
-          }
-          
-          cscript_output(updated_output)
-        }
-        
+      new_output <- cvp$read_output_lines()
+      if (length(new_output) > 0) {
+        add_lines(cscript_output, new_output, uniq = TRUE)
+        coutput_handled(TRUE)
+      }
+      
+      if (!cvp$is_alive()) {    # finished: collect the rest, stop polling
+        rest <- cvp$read_all_output_lines()
+        if (length(rest) > 0) add_lines(cscript_output, rest)
+        cvp <<- NULL
+        cvp_running(FALSE)
         cvp_done(TRUE)
-
-        cvp <<- NULL # clear
-        coutput_handled(TRUE) 
+        coutput_handled(TRUE)
       }
     })
     
-    observe({
-      cvp_done()
-
-      if(isTRUE(cvp_done())){
+    observeEvent(cvp_done(), {
+      req(isTRUE(cvp_done()))
+      err_file <- "../output/error_convert.txt"
+      
+      if (file.exists(err_file)) {
+        error_msg <- paste(readLines(err_file), collapse = "<br/>")
+        file.remove(err_file)
+        output$what_clp <- renderUI(HTML(error_msg))
         
-        if(file.exists("../output/error_convert.txt")){
-          error_msg = readLines("../output/error_convert.txt")
-          output$what_clp = renderUI({HTML(error_msg)})
-            
-            rm("../output/error_convert.txt")
-            
-          
-        }else if (file.exists("../input/cluster_params.csv")){
-          clusp_da(1)
-          
-        cl_mes = readLines("../output/meas_fast.txt")
-        output$what_clp = renderUI({(
-          HTML(paste0("The cluster variable preparation was successful.
-                      In all optima, it calculated the share of area (share_con) used for the following variables: ","<br/>", paste(cl_mes, collapse = "<br/>"))))
-        })
-        }
-        
-       
+      } else if (file.exists("../input/cluster_params.csv")) {
+        clusp_da(1)
+        mes_file <- "../output/meas_fast.txt"
+        cl_mes <- if (file.exists(mes_file)) readLines(mes_file) else character(0)
+        output$what_clp <- renderUI(HTML(paste0(
+          "The cluster variable preparation was successful. ",
+          "In all optima, it calculated the share of area (share_con) used for the following variables:<br/>",
+          paste(cl_mes, collapse = "<br/>"))))
       }
     })
     
-    
-    # Render UI output
     output$aclustout <- renderUI({
       if (!cvp_done() && !file.exists("../input/cluster_params.csv")) {
-      verbatimTextOutput("cluster_automated")}
-      
+        verbatimTextOutput("cluster_automated")
+      }
     })
     
-    # Render process output
     output$cluster_automated <- renderText({
       paste(cscript_output(), collapse = "\n")
     })
     
     #### Automated workflow Data Prep ####
-    
     optain <- NULL
     output_handled <- reactiveVal(FALSE)
-    # 
-    # observeEvent(input$runprep, {
-    #   dp_done(FALSE)
-    #   script_output(character()) # Clear old output
-    #   
-    #   # Start the process
-    #   optain <<- process$new(
-    #     "Rscript",
-    #     c("convert_optain.R"),
-    #     stdout = "|",
-    #     stderr = NULL
-    #   )
-    # })
+    prep_running <- reactiveVal(FALSE)   # TRUE only while convert_optain.R runs
     
-    start_prep = function(run_cluster){
-      if(!is.null(optain)&& optain$is_alive()) return()
+    start_prep <- function(run_cluster) {
+      if (!is.null(optain) && optain$is_alive()) return()   # already running
       dp_done(FALSE)
-      script_output(character()) # Clear old output
+      script_output(character())
       output_handled(FALSE)
       optain <<- process$new(
-            "Rscript",
-            c("convert_optain.R"),
-            stdout = "|",
-            stderr = NULL,
-            env = c("current",MY_RUN_CLUSTER = run_cluster)
-          )
-      
+        "Rscript",
+        "convert_optain.R",
+        stdout = "|",
+        stderr = "2>&1",
+        env = c("current", MY_RUN_CLUSTER = run_cluster)
+      )
+      prep_running(TRUE)
     }
     
     observeEvent(input$runprep,    start_prep("run_cluster_yes"))
     observeEvent(input$runhruprep, start_prep("run_cluster_no"))
     
-    autoInvalidate <- reactiveTimer(100)
-    
     observe({
-      autoInvalidate()
+      req(prep_running())
+      invalidateLater(250)
       
-      # Check if the process is running
-      if (!is.null(optain) && optain$is_alive()) {
-        new_output <- isolate(optain$read_output_lines())
-        
-        if (length(new_output) > 0) {
-          current_output <- script_output()
-          updated_output <- c(current_output, new_output)
-          
-          if (length(updated_output) > 10) {
-            updated_output <- tail(updated_output, 10)
-          }
-          
-          script_output(updated_output)
-          output_handled(TRUE) 
-        }
-        
-      } else if (!is.null(optain)) {
-        final_output <- optain$read_all_output_lines()
-        
-        if (length(final_output) > 0 ) {
-          updated_output <- tail(c(script_output(), final_output), 10)
-          script_output(updated_output)
-          }
-        
+      new_output <- optain$read_output_lines()
+      if (length(new_output) > 0) {
+        add_lines(script_output, new_output)
+        output_handled(TRUE)
+      }
+      
+      if (!optain$is_alive()) {
+        rest <- optain$read_all_output_lines()
+        if (length(rest) > 0) add_lines(script_output, rest)
+        optain <<- NULL
+        prep_running(FALSE)
         dp_done(TRUE)
-        hru_da(if(file.exists("../input/hru_in_optima.RDS")) 1 else NULL) 
-        clusp_da(if(file.exists("../input/var_corr_par.RDS")) 1 else NULL)
-        
-        optain <<- NULL # clear
+        hru_da(if (file.exists("../input/hru_in_optima.RDS")) 1 else NULL)
+        clusp_da(if (file.exists("../input/var_corr_par.csv")) 1 else NULL)
       }
     })
     
@@ -1075,76 +1022,45 @@ server <- function(input, output, session) {
     
 
     #### Hard Reset ####
-    observe({ 
+    output$reset_prompt <- renderText({
+      HTML("<p style='color: red;'> If you would like to restart the app if it crashes or behaves inconsistently, you can hard reset it here. Clicking this button
+            deletes all files you provided. The contents of the Output folder are also deleted, please move or copy those files you would like to keep. For all changes to take effect please restart the app after each Hard Reset. Please proceed with caution!</p>")
+    })
+    
+    # show the reset option only once files have been provided
+    observe({
       pareto_da()
       pg_da()
-      if(length(list.files(c(save_dir,output_dir), full.names = TRUE))==0){ #do not show reset option if there haven't been files uploaded
-        shinyjs::hide(id="reset")
-      }else{
-        shinyjs::show(id="reset")
-        output$reset_prompt <- renderText({
-          HTML(paste("<p style='color: red;'> If you would like to restart the app if it crashes or behaves inconsistently, you can hard reset it here. Clicking this button
-                   deletes all files you provided. The contents of the Output folder are also deleted, please move or copy those files you would like to keep. For all changes to take effect please restart the app after each Hard Reset. Please proceed with caution!</p>"))
-        })
+      has_files <- length(list.files(c(save_dir, output_dir))) > 0
+      shinyjs::toggle("reset", condition = has_files)
+    })
+    
+    observeEvent(input$reset_btn, {
+      pareto_da(NULL)
+      
+      for (i in 1:4) {
+        updateTextInput(session, paste0("short", i), value = "")
+        shinyjs::enable(paste0("short", i))      # objective names editable again
+        updateTextInput(session, paste0("unit", i), value = "")
+      }
+      
+      if (dir.exists(save_dir) && dir.exists(input_dir)) {
+        file.remove(c(list.files(save_dir,   full.names = TRUE),
+                      list.files(input_dir,  full.names = TRUE),
+                      list.files(output_dir, full.names = TRUE),
+                      list.files(pattern = "\\.html$"),
+                      list.files(pattern = "\\.Rhistory$")))
         
-       
-        
-        observeEvent(input$reset_btn, {
-          pareto_da(NULL)
-          
-          updateTextInput(session,"short1", value = "" )
-          updateTextInput(session,"short2", value = "" )
-          updateTextInput(session,"short3", value = "" )
-          updateTextInput(session,"short4", value = "" )
-          
-          #enable objective names again
-          shinyjs::enable("short1")
-          shinyjs::enable("short2")
-          shinyjs::enable("short3")
-          shinyjs::enable("short4")
-          
-          updateTextInput(session,"unit1", value = "")
-          updateTextInput(session,"unit2", value = "")
-          updateTextInput(session,"unit3", value = "")
-          updateTextInput(session,"unit4", value = "")
-          
-          if (dir.exists(save_dir) && dir.exists(input_dir)) {
-            
-            
-            
-            files1 <- list.files(save_dir, full.names = TRUE)
-            files2 <- list.files(input_dir, full.names = TRUE)
-            files3 <- list.files(output_dir, full.names = TRUE)
-            files4 <- list.files(pattern = "\\.html$")
-            files5 <- list.files(pattern = "\\.Rhistory$")
-            
-            sapply(files1, file.remove)
-            sapply(files2, file.remove)
-            sapply(files3, file.remove)
-            sapply(files4, file.remove)
-            sapply(files5, file.remove)
-            
-            remaining_files <- unlist(lapply(c(save_dir,input_dir,output_dir), function(dir) {
-              list.files(path = dir, full.names = TRUE)
-            }))
-            
-            if (length(remaining_files) == 0) {
-              status <- "All files have been deleted."
-              
-            } else {
-              status <- "Some files could not be deleted."
-            }
-          } else {
-            status <- "Directory does not exist."
-          }
-          
-          # Update the status text output
-          output$reset_status <- renderText(status)
-          
-          shinyjs::refresh()
-        })
-        
-      } })
+        remaining <- list.files(c(save_dir, input_dir, output_dir))
+        status <- if (length(remaining) == 0) "All files have been deleted." else "Some files could not be deleted."
+      } else {
+        status <- "Directory does not exist."
+      }
+      
+      output$reset_status <- renderText(status)
+      shinyjs::refresh()
+    })
+    
     #### Buffer selection ####
 
   
@@ -2713,15 +2629,11 @@ server <- function(input, output, session) {
           return(HTML(paste(messages, collapse = "")))
       }
         
-      
-      observeEvent(input$tabs == "correlation_analysis", {
+      observeEvent(input$tabs,{
+        req(input$tabs == "correlation_analysis")
+        
         output$corr_notthere <- renderText({corr_file_check()})
-      }) 
-      
-      
-      ## actual CORRELATION tab
-      observeEvent(input$tabs == "correlation_analysis",{ 
-    
+     
         ## pull corr from file
         if(file.exists("../output/correlation_matrix.csv")){
           
@@ -2831,8 +2743,9 @@ server <- function(input, output, session) {
     element3 = NULL,
     element4 = NULL
   )
- 
-  observeEvent(input$tabs == "pca",{ 
+  observeEvent(input$tabs,{
+    req(input$tabs == "pca")
+  
     
     if(!file.exists("../input/pca_content.RDS") || !any(file.exists(list.files(path = output_dir, pattern = "correlation.*\\.csv$", full.names = TRUE)))
     ){shinyjs::hide("everything_else_clustering")
@@ -3195,9 +3108,10 @@ server <- function(input, output, session) {
     if (is.null(axiselected())){shinyjs::disable("unit_add2")}else{shinyjs::enable("unit_add2")} 
     
   })
-  
-  observeEvent(input$tabs == "analysis", { #this could be combined with the ahp tab for analysis
-    clus_out <- reactiveVal(if (list.files(path = output_dir, pattern = "clusters_representativesolutions.*\\.csv$", full.names = TRUE) %>% length() > 0) 1 else NULL) #observer for cluster output availability
+  observeEvent(input$tabs,{
+    req(input$tabs == "analysis")
+   #this could be combined with the ahp tab for analysis
+    # clus_out <- reactiveVal(if (list.files(path = output_dir, pattern = "clusters_representativesolutions.*\\.csv$", full.names = TRUE) %>% length() > 0) 1 else NULL) #observer for cluster output availability
     
     if(!file.exists("../input/object_names.RDS")) {
       choices = "Please select objectives in Data Preparation Tab"
@@ -3716,8 +3630,9 @@ server <- function(input, output, session) {
   #   updateSelectInput(session,inputId = "size_var", choices = choices, selected = rng_plt()[4])
   #   
   #   })
- 
- observeEvent(input$tabs == "ahp", {
+ observeEvent(input$tabs,{
+   req(input$tabs == "ahp")
+   
    ids_ahp <- c("pareto_weighted", "random_ahp2", "random_ahp", "ahp_analysis", "ahp_weights", "sel_wgt")
    
    #if pareto_fitness.txt is missing
