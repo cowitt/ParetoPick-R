@@ -1,22 +1,22 @@
-# Table of Contents
-- [Table of Contents](#table-of-contents)
+<!-- TOC -->
+
 - [1. Introduction](#1-introduction)
 - [2. Deployment, required input files and data structure](#2-deployment-required-input-files-and-data-structure)
-  - [2.1 Requirements for use in R/Rstudio](#21-requirements-for-use-in-rrstudio)
-  - [2.2 Input files for different levels of functionalities](#22-input-files-for-different-levels-of-functionalities)
-  - [2.3 Data structures](#23-data-structures)
-  - [2.4 Automated Clustering](#24-automated-clustering)
-  - [2.5 Automated Data Processing and Clustering with a SWAT+/CoMOLA workflow](#25-automated-data-processing-and-clustering-with-a-swatcomola-workflow)
+  - [2.1. Deployment](#21-deployment)
+  - [2.2. Input files for different levels of functionalities](#22-input-files-for-different-levels-of-functionalities)
+  - [2.3. Data structures](#23-data-structures)
+  - [2.4. Automated Clustering](#24-automated-clustering)
+  - [2.5. Automated Data Processing and Clustering with a SWAT+/CoMOLA workflow](#25-automated-data-processing-and-clustering-with-a-swatcomola-workflow)
 - [3. Process](#3-process)
-  - [3.1 Data Preparation tab](#31-data-preparation-tab)
-  - [3.2 Cluster tabs](#32-cluster-tabs)
+  - [3.1. Data Preparation tab](#31-data-preparation-tab)
+  - [3.2. Cluster tabs](#32-cluster-tabs)
 - [4. Folder and File Structure](#4-folder-and-file-structure)
 - [5. Assumptions and Planned Features](#5-assumptions-and-planned-features)
-  - [5.1 Current Limitations](#51-current-limitations)
-  - [5.2 Planned Features](#52-planned-features)
-    -[5.2.2 Small Release](#521-small-release)
-    -[5.2.2 Big Release](#522-big-release)
+  - [5.1. Current Limitations](#51-current-limitations)
+  - [5.2. Planned Features](#52-planned-features)
+    - [5.2.1. Version 2.0.0](#521-version-200)
 
+<!-- /TOC -->
 # 1. Introduction
 <img align = "right" width="200" height="230" alt="Image" src="https://github.com/user-attachments/assets/cf993a43-162e-46ef-80d5-71439fb9d84a" />ParetoPick-R has been developed for post-processing multi-objective optimisation outputs. 
 It facilitates the detailed analysis of Pareto fronts for four objectives and supports decision making.
@@ -34,10 +34,10 @@ ParetoPick-R has been developed as part of the [OPTAIN Project](https://www.opta
 
 # 2. Deployment, required input files and data structure
 
-## 2.1 Deployment
+## 2.1. Deployment
 
 Docker
-  * pull docker image with `docker pull ghcr.io/cowitt/paretopick-r:1.3.0` 
+  * pull docker image with `docker pull ghcr.io/cowitt/paretopick-r:1.4.0` 
  
 In R:
   * recommended to use renv::restore()
@@ -47,7 +47,7 @@ In R:
   
 
 
-## 2.2 Input files for different levels of functionalities
+## 2.2. Input files for different levels of functionalities
 
 The following files (their detailed structure is described in the next section) can be uploaded in the Data Preparation tab, depending on which of these files are uploaded, different level of functionalities become available:
   * **Pareto fitness**: describes the performance of individual optimas across four objectives. Providing this file and the objective names allows to use the Visualisation and AHP tab including the objective sliders.
@@ -55,7 +55,7 @@ The following files (their detailed structure is described in the next section) 
 * **shapefile**: Spatial representation of the decision space, providing this four-part file allows to use the mapping functionalities of the app.
 * **Cluster variables**: contains pareto fitness and descriptors for each of the optima e.g. describing the decision space. The app allows to select the variables from this file that shall be used in the clustering.
 
-## 2.3 Data structures
+## 2.3. Data structures
 
 1. __Pareto Fitness (.txt)__ <a name="fitness-structure"></a>
   * float32
@@ -191,7 +191,7 @@ SWAT+ input file updated with SWATmeasR at 2024-09-18 12:54:56.599093
        2  hru0002                  2       0.74251      45.70370       9.82486     293.29695         2      s45784n9822e         0         0         0         0
 
 ```
-## 2.4 Automated Clustering
+## 2.4. Automated Clustering
 It is possible to work with cluster variables produced within the tool. 
 
  **share_con** - ratio of area covered by measure to available area (per measure type) 
@@ -199,7 +199,7 @@ It is possible to work with cluster variables produced within the tool.
 This variable is the share of area implemented for individual decision space variables (aka measures) in each individual optima.
 The user has to supply a shapefile with an id and an area column. The area can be provided in any unit, the id column maps the spatial units to the genome.
 
-## 2.5 Automated Data Processing and Clustering with a SWAT+/CoMOLA workflow
+## 2.5. Automated Data Processing and Clustering with a SWAT+/CoMOLA workflow
 
 For users of a SWAT+/CoMOLA workflow, an automated cluster and input data processing is available.
 
@@ -211,7 +211,7 @@ The algorithm considers five variables:
 5. **lu_share** - share of land use measures (buffer, grassslope, hedge) in available area
 
 # 3. Process
-## 3.1 Data Preparation tab
+## 3.1. Data Preparation tab
 Unless otherwise specified, you may use any file name. However, ensure the file is in the correct format.
 
 The one file that has to be uploaded to allow any functionality is a file describing the Pareto fitness. Additionally, the objective names have to be provided. These names have to align with the four columns in this file. Further functionalities become available when other files are uploaded. The app will tell you which functionalities are available at each step.
@@ -220,7 +220,7 @@ The one file that has to be uploaded to allow any functionality is a file descri
 
 **Note**: Changing objective names without a Hard Reset requires: (1) delete object_names.RDS, (2) manually update names in var_corr_par.csv/cluster_params.csv, (3) update names in the newest kmeans/kmedoid output file or delete these/this file/s.
 
-## 3.2 Cluster tabs
+## 3.2. Cluster tabs
 Clustering (manually & default) generates two files - correlation_matrix.csv and kmeans/kmedoid_data_w_clusters_representativesolutions.csv  
 
 ParetoPick-R employs Principal Component Analysis (PCA) and kmeans/kmedoid clustering, with customisable settings for outlier treatment and component selection. It integrates an Analytical Hierarchy Process (AHP) for objective weighting based on pairwise comparisons. The clustering and AHP results can be combined using various visualisation methods.
@@ -256,16 +256,15 @@ Files uploaded in the Data Preparation tab are stored in the data folder, these 
 
 # 5. Assumptions and Planned Features
 
-## 5.1 Current Limitations
+## 5.1. Current Limitations
 * hard-coded to FOUR objectives, less than four can be assessed by introducing a dummy variable but more is not possible atm
 * convert_optain.R when using the automated SWAT+/CoMOLA workflow is limited to the hard coded measure names; unmapped measures cannot be processed. The distinction between linear and management measures cannot be automated.
 * Stratified variables (as sometimes happens through rounding) are not supported for sliders and there is no error message
 * not all input files supplied by the user are checked for consistency, focus on the most important files: fitness, genome and shapefile
 
 
-## 5.2 Planned Features
-### Version 2.0.0
-  * improve speed/efficiency: observeEvent(input$tabs,{req()}}, pull buffer/cm/lalo once, invalidateTimer...
+## 5.2. Planned Features
+### 5.2.1. Version 2.0.0
   * stronger debounce slider settings in visualisation tab
   * add option to analyse stability of selected optimum under different weights (e.g. Monte Carlo)
   * allow variable number of objectives with adapted visualisation options
