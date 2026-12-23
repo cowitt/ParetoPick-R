@@ -346,6 +346,25 @@ ui <-
                                  max-width: 1200px !important;
                                 }
                                  
+                                     
+                                 .meas-details > summary {
+                                 cursor: pointer; font-size: 115%; padding: 10px 15px;
+                                 background-color: #f0f0f0; border-radius: 4px;
+                                 border-left: 4px solid #2c7bb6;
+                                 list-style: none; user-select: none; display: block;
+                                }
+                               
+                               .meas-details > summary::-webkit-details-marker { display: none; }  /* hide default marker in Safari */
+
+                               .meas-details .arrow {
+                                 display: inline-block; margin-right: 6px;
+                                 transition: transform 0.2s;              /* smooth turn */
+                               }
+                               .meas-details[open] .arrow { transform: rotate(90deg); }   /* ▶ turns to point down when open */
+
+                               #meas_info_tab { font-size: 150%; padding-top: 10px; word-wrap: break-word; }
+
+                                 
                                  ')),
 
                      useShinyjs(),
