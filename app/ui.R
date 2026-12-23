@@ -22,36 +22,11 @@ ui <-
                   menuItem(HTML("Cluster Analysis <sup><b style='color: white; background-color: #e07b00; padding: 1px 4px; border-radius: 3px; font-size: 9px;'>advanced</b></sup>"), icon = icon("th"),tabName = "analysis"),
                   menuItem("AHP",icon=icon("sliders-h", lib="font-awesome"),tabName = "ahp"),
                   menuItem("About", tabName = "about", icon = icon("circle-info")),
+                  actionButton("guide_button", "Guide", icon = icon("book"), class = "btn-primary"))
+      
+      ),
                   
-      dropdownButton(
-        inputId = "glossary_button",
-        label = "Glossary",
-        icon = icon("book"),
-        circle = FALSE,
-        status = "primary",
-
-        tags$div(
-
-          tags$ul(
-            tags$li(
-              tags$b("share_con:"), " Each measure's share in area considered for implementation."
-            ),
-            tags$li(
-              tags$b("moran:"), " The median spatial autocorrelation between HRUs allocated to each implemented measure."
-            ),
-            tags$li(
-              tags$b("channel_frac:"), " The median fraction of water under each implemented measure that is routed directly into the channel."
-            ),
-            tags$li(
-              tags$b("linE:"), " The ratio between structural and management measures."
-            ),
-            tags$li(
-              tags$b("lu_share:"), " The share of land use measures in catchment area considered for implementation."
-            )
-          )
-        )
-          )))
-    ,
+     
     dashboardBody(  
 
     tags$style(HTML('

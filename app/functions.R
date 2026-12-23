@@ -2567,3 +2567,97 @@ if (grepl(',', which_del)) {
 return(deliM)
 
 }
+
+## guide content
+guide_slides <- list(
+  # 1st slide
+  list(
+    title = HTML("<strong>ParetoPick-R</strong>"),
+    body  = tagList(
+      p("ParetoPick-R is a tool for exploring how natural/small water retention measures (NSWRMs) could affect water, agriculture and the environment. It compares different combinations of measures and where they could be placed, helping users identify options that balance several objectives, such as improving water quality, managing river flows and maintaining crop production."
+      ),
+      br(),
+      p("The app is based on case studies from small catchments in central and northern Europe. For each catchment, it uses information on land use, farming practices, climate, soils and water processes. Users can set the range of results they want to explore for each objective and choose how many measures to include from each group. This narrows down the options and helps identify management scenarios that fit their choices."
+      )
+    )
+  ),
+  #2nd slide
+  list(
+    title = HTML("Visualising the Pareto Front - <strong>Set ranges for management objectives</strong>"),
+    body  =tagList( p("Each objective has a slider that sets the range of outcomes to include. Values are scaled from 0 (the worst result found by the optimisation) to 1 (the best). By default, the full range is included. Narrowing the range for one or more objectives filters the Pareto front to show only options within the selected ranges."),
+                    fluidRow(
+                      column(10,img(src = "objective_range_setting.png", style = "width:100%;"))
+                    ))
+  ),
+  #3rd slide
+  list(
+    title =  HTML(
+      "Visualising the Pareto Front - <strong>Set ranges for management measures</strong>"
+    ),
+    body  =tagList( p("Each type of measure has a slider for setting the minimum and maximum number of locations where it may be implemented. Potential locations for each measure were identified in consultation with local stakeholders."
+    ),
+    br(),
+    p("By default, the lower limit is 0 and the upper limit includes all potential locations. Move the lower limit to the right to require the measure to be used in a minimum number of locations. Move the upper limit to the left to limit its use to fewer locations."
+    ),
+    br(),
+    p("The sliders filter the existing set of management scenarios to show only those that meet the selected limits."
+    ),
+    br(),
+    fluidRow(
+      column(10,img(src = "measure_range_setting.png", style = "width:100%;"))
+    )
+    )),
+  
+  #4th slide
+  list(
+    title = HTML(
+      "Visualising the Pareto Front - <strong>Select and explore a management option</strong>"
+    ),
+    body  = tagList(
+      p("Each point in the upper plot represents a management option for the catchment: a specific combination and location of measures, and the results it achieves for each objective. These are Pareto-optimal options: no other option performs better on one objective while doing at least as well on all the others."
+      ),
+      br(),
+      p("Click a point in the plot to select an option (1). Click “Show map for selected solution” (2) to see where its measures would be implemented. Use the fullscreen icon (3) to enlarge the map. To view the selected solution’s objective values and the number of measures of each type it includes, click “Information for selected solution” (4)."),
+      
+      br(),
+      fluidRow(
+        column(10,img(src = "show_map_for_selected_solution.png", style = "width:100%;"))
+      )
+    )
+  ),
+  
+  list(
+    title = HTML("Exploring the results in more detail"),
+    body = tagList(
+      p("ParetoPick-R provides several ways to explore the results for each objective:"),
+      tags$ul(
+        tags$li("The two lower tables show the lowest and highest values found for each objective."),
+        tags$li("The two lower plots show how the objectives relate to one another."),
+        tags$li("Click a point in the upper plot to see the objective values for that particular management option under 'Advanced information on selected Optimum'.")
+        
+      )
+    ))
+)
+
+
+guide_modal <- function() {
+  n <- length(guide_slides)
+  slides <- lapply(seq_len(n), function(i) {
+    div(class = "gl-slide", style = if (i > 1) "display:none;",
+        h3(guide_slides[[i]]$title),
+        div(class = "gl-body", guide_slides[[i]]$body),
+        p(paste(i, "/", n), style = "color:grey; text-align:right; margin:0;")) #counter bottom right
+  })
+  modalDialog(
+    tags$button(type = "button", class = "close", `data-dismiss` = "modal",
+                style = "font-size: 36px;", HTML("&times;")),
+    div(id = "gl_slides", slides),
+    size = "l", easyClose = TRUE,
+    footer = tagList(
+      tags$button(id = "gl_back", class = "btn btn-default", onclick = "glStep(-1)",
+                  disabled = NA, "Back"),
+      tags$button(id = "gl_next", class = "btn btn-primary", onclick = "glStep(1)",
+                  if (n > 1) "Continue" else "Close")
+    )
+  )
+}
