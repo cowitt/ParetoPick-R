@@ -1552,7 +1552,7 @@ ui <-
                                style = "width: 100%;; margin: 0 auto; text-align: justify; font-size:100%;",
                                p("This app allows to explore multi-objective optimisation outputs. It has been developed at UFZ Leipzig as part of the", tags$a("OPTAIN project", href = "https://www.optain.eu/"),". The theoretical background and methodologies of the tool are described in ",tags$a("Wittekind et al. 2026", href = "https://doi.org/10.1016/j.envsoft.2026.107180"),"."),
                                br(),
-                               p("Version 1.0.0 - Copyright (C) 2026 Helmholtz Centre for Environmental Research - UFZ"),
+                               p("Version 1.4.0 - Copyright (C) 2026 Helmholtz Centre for Environmental Research - UFZ"),
                                p("This is a free software, you can modify it and/or redistribute it under the terms of the GNU General Public License as published by the Free Software Foundation,
                                   either version 3 of the License or any later version.
                                   This program is distributed in the hope that it will be useful, 
