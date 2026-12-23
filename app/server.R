@@ -97,7 +97,7 @@ server <- function(input, output, session) {
   whole_ahp = reactiveVal(NULL)
   sols_ahp = reactiveVal(NULL)
  
-  buffers = reactiveVal(NULL)
+  # buffers = reactiveVal(NULL)
   cmf = reactiveVal(NULL)
   slider_mes_ini <- reactiveVal(FALSE)
   opti_mima = reactiveVal(NULL)
@@ -142,7 +142,7 @@ server <- function(input, output, session) {
   #figure in analysis rendering
   is_rendering <- reactiveVal(FALSE)
   #catchment shapes
-  cm <- reactiveVal()
+  # cm <- reactiveVal()
  
   needs_buffer <- reactiveVal()
   hru_matcher <- reactiveVal() #which optima have which measure on which hru
@@ -274,7 +274,7 @@ server <- function(input, output, session) {
                 br(),
                 tags$li(HTML("<strong>Analyse trade-offs and synergies</strong> among objectives using the <strong>2D scatterplots</strong>, which display regression lines and R² values for all pairwise objective combinations.")),
                 br(),
-                tags$li(HTML("<strong>Select an individual optimum</strong> by clicking on a point in the Pareto plot. Review its details in the information table and visualise its spatial distribution of NSWRMs by clicking <strong>'Show map of selected optimum'</strong>.")),
+                tags$li(HTML("<strong>Select an individual optimum</strong> by clicking on a point in the Pareto plot. Review its details in the information table and visualise its spatial distribution of NSWRMs by clicking <strong>'Show map of selected solution'</strong>.")),
                 br(),
                 tags$li(HTML("<strong>Adjust objective ranges</strong> and explore how changing the number of implemented measures affects the outcomes using the sliders on the left."))
         ),
@@ -1483,7 +1483,7 @@ server <- function(input, output, session) {
           return(NULL)
         }else{
           shinyjs::show("download_sel_csv")
-          actionButton("map_sel", "Plot decision space of selected optimum")
+          actionButton("map_sel", "Show map of selected solution")
         } 
       }
     })
@@ -1809,22 +1809,17 @@ server <- function(input, output, session) {
   
 
   ## column names for scaled and absolute tables with status quo (below here)
-    observe({
-      req(objectives())
-
-      if(!is.null(axiselected())){
-        new_colnms <- mapply(function(col, unit) {
-          if (unit != "") {
-            paste(col, " (", unit, ")", sep = "")
-          } else {col}
-        }, col = objectives(), unit = axiselected(), SIMPLIFY = TRUE)}else{new_colnms = objectives()}
-     
-      colname_unit <<- new_colnms
-    })
+  colname_unit <- reactive({
+    req(objectives())
+    obj   <- objectives()
+    units <- axiselected()
+    if (is.null(units)) return(obj)
+    ifelse(is.na(units) | units == "", obj, paste0(obj, " (", units, ")"))
+  })
     
     ## scaled table 
     output$sliders <- renderTable({
-      req(fit(),colname_unit)
+      req(fit(),colname_unit())
       
       slid = data.frame(
         col1 = c(input$obj1[2],input$obj1[1]),
@@ -1833,13 +1828,13 @@ server <- function(input, output, session) {
         col4 = c(input$obj4[2],input$obj4[1]),
         row.names = c("best","worst")
       )
-      colnames(slid) = colname_unit
+      colnames(slid) = colname_unit()
       
       slid}, include.rownames=TRUE)
   
   ## absolute table with status quo difference
     output$sliders_abs <- renderTable({
-      req(f_scaled(), objectives(), stq(), colname_unit)
+      req(f_scaled(), objectives(), stq(), colname_unit())
       dn <- scaled_abs_match(
         minval_s = c(input$obj1[1], input$obj2[1], input$obj3[1], input$obj4[1]),
         maxval_s = c(input$obj1[2], input$obj2[2], input$obj3[2], input$obj4[2]),
@@ -1862,14 +1857,14 @@ server <- function(input, output, session) {
         add_perc_stq(df = dn, stq = stq())
       }
       
-      colnames(dn2) = colname_unit
+      colnames(dn2) = colname_unit()
       
       dn2
     }, include.rownames = TRUE, sanitize.text.function = function(x) x)
   
   
   mima_fun = function(ff){
-    df = as.data.frame(t(get_mima(ff))[-1,])
+    df = as.data.frame(t(get_mima(ff))[-1,, drop = FALSE])
     df = df[nrow(df):1,]
     df[] = lapply(df, function(x) as.numeric(as.character(x)))
     
@@ -1878,7 +1873,7 @@ server <- function(input, output, session) {
   
 
   output$whole_range <- renderTable({
-    req(objectives(), colname_unit)
+    req(objectives(), colname_unit(), fit())
     cols = objectives()
    
 
@@ -1900,7 +1895,7 @@ server <- function(input, output, session) {
      mutate(across(where(is.numeric), ~ as.character(.)))
    
    
-   colnames(df) = colname_unit
+   colnames(df) = colname_unit()
    df
   }, rownames = T)
   
@@ -1993,44 +1988,58 @@ server <- function(input, output, session) {
   })
   
   
+  ## catchment shapes: processed once, cached as RDS, rebuilt only when inputs change
+  cm <- reactive({
+    shp_da(); hru_da()                         # re-check after uploads
+    shp_file <- "../data/hru.shp"
+    hio_file <- "../input/hru_in_optima.RDS"
+    if (!file.exists(shp_file) || !file.exists(hio_file)) return(NULL)
+    
+    cache <- "../input/hru_cached.rds"
+    if (file.exists(cache) && file.mtime(cache) > max(file.mtime(c(shp_file, hio_file)))) {
+      return(readRDS(cache))
+    }
+    
+    shp <- pull_shp_new()
+    if (is.null(shp)) return(NULL)
+    
+    # repair and simplify in metres, then back to lon/lat for leaflet
+    shp <- shp |>
+      sf::st_zm(drop = TRUE) |>
+      sf::st_transform(32633) |>
+      sf::st_make_valid() |>
+      sf::st_simplify(dTolerance = 5, preserveTopology = TRUE) |>
+      sf::st_make_valid() |>
+      sf::st_collection_extract("POLYGON") |>
+      sf::st_cast("MULTIPOLYGON") |>
+      sf::st_transform(4326)
+    
+    saveRDS(shp, cache)
+    shp
+  })
+  
+  ## buffers around small elements, NULL if none are needed
+  buffers <- reactive({
+    be <- needs_buffer()
+    shp <- cm()
+    if (is.null(be) || is.null(shp) || is.null(hru_ever())) return(NULL)
+    ids <- hru_ever() |> dplyr::filter(measure %in% be) |> dplyr::distinct(id)
+    bc  <- shp |> dplyr::filter(id %in% ids$id)
+    st_transform(st_buffer(st_transform(bc, 32633), dist = 60), crs = st_crs(bc))
+  })
+  
+  ## show or hide the frequency map, set buffer list and map centre
   observe({
-    shp_da()
-    hru_da()
-    map_files = c(
-      # "../input/hru.con", #only for lalo()
-      "../data/hru.shp",#for cm() and cmf()
-      "../data/hru.shx",#for cm() and cmf()
-      "../data/hru.dbf",#for cm() and cmf()
-      "../data/hru.prj",#for cm() and cmf()
-      "../input/hru_in_optima.RDS" #for cm() and cmf()
-    )
-    #frequency plot/map plot
-    if (all(file.exists(map_files))) {
+    if (!is.null(cm())) {
       shinyjs::show("freq_map_play")
       shinyjs::show("download_freq_id")
-      needs_buffer(pull_buffer()) #needs buffers.RDS, NULL if not exists
-      
-      #catchment forever
-      cm(pull_shp_new())
-      
-      #buffers forever
-      buff_els = needs_buffer()
-
-      if(!is.null(buff_els)){
-        hru_ever_buffer = hru_ever() %>% filter(measure %in% buff_els) %>% distinct(id)#ids with small elements
-        bc = cm() %>% filter(id %in% hru_ever_buffer$id)%>%st_make_valid()
-        relda_utm = st_transform(bc, crs = 32633) # UTM zone 33N
-        buffy <-st_buffer(relda_utm, dist = 60)
-        buffers(st_transform(buffy, crs = st_crs(bc))) #all buffers ever required
-      }else{buffers(NULL)}
-
-      if(file.exists("../input/hru.con")){lalo(plt_latlon(conpath = "../input/hru.con"))}
-      
-      
-      output$freq_map_play = renderUI({ play_freq()  })
-      
-    }else{shinyjs::hide("freq_map_play")
-      shinyjs::hide("download_freq_id")}})
+      needs_buffer(pull_buffer())
+      if (file.exists("../input/hru.con")) lalo(plt_latlon(conpath = "../input/hru.con"))
+    } else {
+      shinyjs::hide("freq_map_play")
+      shinyjs::hide("download_freq_id")
+    }
+  })
  
   sel_optima <- reactive({
     req(filtered_data(), fit())
@@ -2039,7 +2048,7 @@ server <- function(input, output, session) {
   
   
   play_freq = function(leg = TRUE){ 
-    req(cmf(), filtered_data(),hru_ever(),sel_optima())
+    req(cm(), filtered_data(),hru_ever(),sel_optima())
     
     dat = filtered_data()
     
@@ -2068,7 +2077,7 @@ server <- function(input, output, session) {
       man_col = man_col[1:length(unique(mes))]
       pal <<- colorFactor(palette = man_col, domain = unique(mes), na.color = "lightgrey")
       
-      m = plt_freq(data = cmf(),lo=lalo()[2], la=lalo()[1], buffers=buffers(), remaining=hru_share, dispal=pal, mes = mes, legend = leg, basemap = input$anomap)
+      m = plt_freq(data = cm(),lo=lalo()[2], la=lalo()[1], buffers=buffers(), remaining=hru_share, dispal=pal, mes = mes, legend = leg, basemap = input$anomap)
       
       return(m)
   }
@@ -2102,7 +2111,7 @@ server <- function(input, output, session) {
   
 
  freq_shaper = function(){ 
-   req(cmf(), filtered_data(),hru_ever(), hru_matcher())
+   req(cm(), filtered_data(),hru_ever(), hru_matcher())
    
    dat = filtered_data()
    if (nrow(dat) == 0 || ncol(dat) == 0) return(NULL)
@@ -2117,7 +2126,7 @@ server <- function(input, output, session) {
      count(id, measure, name = "n_optima") %>%       # in how many selected optima this measure is in this HRU
      mutate(freq = n_optima / n_opt * 100)           # percentage of selected optima
    
-   m = cmf() %>%
+   m = cm() %>%
      select(id, geometry) %>%
      inner_join(mes_share, by = "id") %>%
      st_make_valid() %>%

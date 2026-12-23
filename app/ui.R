@@ -354,6 +354,23 @@ ui <-
                                  max-width: 1200px !important;
                                 }
                                 
+                                 .meas-details > summary {
+                                 cursor: pointer; font-size: 115%; padding: 10px 15px;
+                                 background-color: #f0f0f0; border-radius: 4px;
+                                 border-left: 4px solid #2c7bb6;
+                                 list-style: none; user-select: none; display: block;
+                                }
+                               
+                               .meas-details > summary::-webkit-details-marker { display: none; }  /* hide default marker in Safari */
+
+                               .meas-details .arrow {
+                                 display: inline-block; margin-right: 6px;
+                                 transition: transform 0.2s;              /* smooth turn */
+                               }
+                               .meas-details[open] .arrow { transform: rotate(90deg); }   /* ▶ turns to point down when open */
+
+                               #meas_info_tab { font-size: 150%; padding-top: 10px; word-wrap: break-word; }
+
                                  
                                  ')),
 
@@ -879,7 +896,7 @@ ui <-
                               conditionalPanel(
                                 condition = "output.selectionmade",
                                 tags$details(
-                                  tags$summary("▶ Advanced Information on Selected Solution",
+                                  tags$summary("▶ Advanced Information on  Selected Solution",
                                                style = "cursor: pointer; font-size: 115%; padding: 10px 15px;
                           background-color: #f0f0f0; border-radius: 4px;
                           border-left: 4px solid #2c7bb6;
@@ -887,72 +904,55 @@ ui <-
                           display: block; width: 100%;"),
                                   div(
                                     style = "display: flex; flex-direction: column; align-items: center;",
-																		   
                                     div("objectives", style = "text-align: center; font-size:150%"),
-										
                                     div(style = "margin: 0 auto; text-align: center;", tableOutput("click_info")),
                                     conditionalPanel(
                                       condition = "output.hru_available",
-																																  
-																						   
-																																														
-										
-									 
-									
-							  
-																															   
                                       div("number of measures", style = "text-align: center; font-size:150%")
                                     ),
-							  
-																									  
-																		
                                     div(style = "margin: 0 auto; text-align: center;", tableOutput("aep_tab_one")),
-                                  
+                                    
                                   )
                                 )
                               ),
-
-                              br(), br(),
-                              tags$details(
-                                tags$summary("▶ Display Advanced Analyses",
-                                             style = "cursor: pointer; font-size: 115%; padding: 10px 15px;
+								 br(), br(),
+								 tags$details(
+								   tags$summary("▶ Display Advanced Analyses",
+								                style = "cursor: pointer; font-size: 115%; padding: 10px 15px;
                         background-color: #f0f0f0; border-radius: 4px;
                         border-left: 4px solid #2c7bb6;
                         list-style: none; user-select: none;
                         display: block; width: 100%;"),
-                                fluidRow(
-                                  column(12,
-                                         fluidRow(#one row alone
-                                           column(6, offset = 3,
-                                                  div(id = "number_mes_tab",
-                                                      "Number of distinct measures used in selection compared to full front",
-                                                      style = "text-align: center; word-wrap: break-word; white-space: normal; font-size: 150%;"),
-                                                  div(style = "display: flex; flex-direction: column; align-items: center;",
-                                                      div(style = "margin: 0 auto; text-align: center;", 
-                                                          tableOutput("aep_tab_full")))
-                                                 )
-                                                 ),br(),
-                                         fluidRow(
-                                           column(6,
-                                                  div("Selected Objective Ranges (scaled)", style = "text-align: left; font-size:150%"),
-                                                  tableOutput("sliders")),
-												 
-                                           column(6,
-                                                  div("Maximum Objective Ranges", style = "text-align: left; font-size:150%"),
-                                                  title = "objectives optimised across negative and positive ranges are shown with signs. All other objectives are given without signs.",
-														
-                                                  tableOutput("whole_range"))
-                                                  ),
-                                         fluidRow(#one row alone, right bound
-                                           column(6, offset = 6,
-                                                  div(id = "status_quo_title", "Difference to status quo", 
-                                                      style = "text-align: left; font-size:150%"),
-                                                  tableOutput("sliders_abs"))
-                                                 )
-                                       )
-                                       )
-                                    ),
-                              br(),br(),
+								   fluidRow(
+								     column(12,
+								            fluidRow(#one row alone
+								              column(6, offset = 3,
+								                     div(id = "number_mes_tab",
+								                         "Number of distinct measures used in selection compared to full front",
+								                         style = "text-align: center; word-wrap: break-word; white-space: normal; font-size: 150%;"),
+								                     div(style = "display: flex; flex-direction: column; align-items: center;",
+								                         div(style = "margin: 0 auto; text-align: center;", 
+								                             tableOutput("aep_tab_full")))
+								              )
+								            ),br(),
+								            fluidRow(
+								              column(6,
+								                     div("Selected Objective Ranges (scaled)", style = "text-align: left; font-size:150%"),
+								                     tableOutput("sliders")),
+								              column(6,
+								                     div("Maximum Objective Ranges", style = "text-align: left; font-size:150%"),
+								                     title = "objectives optimised across negative and positive ranges are shown with signs. All other objectives are given without signs.",
+								                     tableOutput("whole_range"))
+								            ),
+								            fluidRow(#one row alone, right bound
+								              column(6, offset = 6,
+								                     div(id = "status_quo_title", "Difference to status quo", 
+								                         style = "text-align: left; font-size:150%"),
+								                     tableOutput("sliders_abs"))
+								            )
+								     )
+								   )
+								 ),   br(),br(),
 
                            div(id = "tab_play2",div("Parallel Axis plot", style = "text-align: left; font-size:150%"),
                                plotOutput("linePlot",click="clickline"),
