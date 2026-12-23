@@ -40,7 +40,7 @@ This repo differs from [the main at github](https://github.com/cowitt/ParetoPick
 ## 2.1 Deployment
 
 Docker
-  * pull docker image with `docker pull ghcr.io/cowitt/paretopick-r:1.2.1` 
+  * pull docker image with `docker pull ghcr.io/cowitt/paretopick-r:1.4.0` 
  
 In R:
   * recommended to use renv::restore()
