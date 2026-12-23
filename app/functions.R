@@ -2646,8 +2646,8 @@ guide_modal <- function() {
   n <- length(slides_data)
   slides <- lapply(seq_len(n), function(i) {
     div(class = "gl-slide", style = if (i > 1) "display:none;",
-        h3(guide_slides[[i]]$title),
-        div(class = "gl-body", guide_slides[[i]]$body),
+        h3(slides_data[[i]]$title),
+        div(class = "gl-body", slides_data[[i]]$body),
         p(paste(i, "/", n), style = "color:grey; text-align:right; margin:0;")) #counter bottom right
   })
   modalDialog(
